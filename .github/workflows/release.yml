@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+# Trusted Publishing: PyPI verifies the OIDC token from GitHub Actions,
+# so no API token / secret is needed. Configure the publisher at
+# https://pypi.org/manage/account/publishing/ once before the first release.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    name: Build & publish to PyPI
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pecunia
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Verify tag matches package version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(uv run python -c "import pecunia; print(pecunia.__version__)")
+          if [ "$tag" != "$pkg" ]; then
+            echo "Tag v$tag does not match package version $pkg" >&2
+            exit 1
+          fi
+
+      - name: Build
+        run: uv build
+
+      - name: Publish to PyPI
+        run: uv publish --trusted-publishing always

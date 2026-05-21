@@ -1,0 +1,174 @@
+[project]
+name = "pecunia"
+version = "0.1.0"
+description = "A blazing-fast, type-safe CLI for finance and quant formulas."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Nicholas Sollazzo", email = "github@nsollazzo.com" }
+]
+requires-python = ">=3.13"
+keywords = ["finance", "quant", "valuation", "dcf", "cli", "fcf"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Typing :: Typed",
+]
+dependencies = [
+    "cyclopts>=4.14.1",
+    "polars>=1.40.1",
+    "pydantic>=2.13.4",
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+pecunia = "pecunia.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/nsollazzo/pecunia"
+Repository = "https://github.com/nsollazzo/pecunia"
+Issues = "https://github.com/nsollazzo/pecunia/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pecunia"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.152.9",
+    "pre-commit>=4.6.0",
+    "pyright>=1.1.409",
+    "pytest>=9.0.3",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.15.13",
+    "ty>=0.0.38",
+]
+
+# ---------------------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    # Conflicts with ruff format
+    "COM812",
+    "ISC001",
+    # Pick one docstring style (we use D211/D212, so skip the conflicting ones)
+    "D203",
+    "D213",
+    # Allow missing docstrings for the public package / __init__ files
+    "D104",
+    "D100",
+    # Too pedantic for an early-stage open-source project
+    "TD002", "TD003", "FIX002",
+    # We are not adding copyright headers to every file
+    "CPY001",
+    # CLI command functions legitimately take many parameters
+    "PLR0913",
+    # Splitting stdlib imports into TYPE_CHECKING blocks is over-engineering
+    "TC003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",     # asserts are fine in tests
+    "S603",     # subprocess calls with controlled args are fine in tests
+    "D",        # no docstrings required in tests
+    "ANN",      # no annotations required in tests
+    "PLR2004",  # magic numbers are fine in tests
+    "SLF001",   # private-member access in tests is ok
+    "INP001",   # implicit namespace packages
+    "FBT001",   # boolean positional args are fine in @parametrize
+    "PLC0415",  # in-function imports occasionally needed in tests
+    "TC002",    # type-checking-block imports not worth it in tests
+]
+"src/pecunia/__main__.py" = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+# ---------------------------------------------------------------------------
+# ty (Astral type checker) — beta, local fast feedback
+# ---------------------------------------------------------------------------
+[tool.ty.src]
+include = ["src"]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+# ---------------------------------------------------------------------------
+# Pyright — strict source of truth in CI
+# ---------------------------------------------------------------------------
+[tool.pyright]
+include = ["src"]
+exclude = ["**/__pycache__", ".venv", "dist", "build"]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = "error"
+reportImplicitOverride = "error"
+reportUnnecessaryTypeIgnoreComment = "warning"
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "9.0"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-ra",
+]
+testpaths = ["tests"]
+xfail_strict = true
+
+# ---------------------------------------------------------------------------
+# Commitizen — Conventional Commits enforcement (via pre-commit commit-msg hook)
+# ---------------------------------------------------------------------------
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.1.0"
+tag_format = "v$version"
+version_files = [
+    "pyproject.toml:^version",
+    "src/pecunia/__init__.py:^__version__",
+]
+update_changelog_on_bump = false
+major_version_zero = true
+
+# ---------------------------------------------------------------------------
+# Coverage
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+source = ["pecunia"]
+parallel = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "@overload",
+    "assert_never\\(",
+    "if __name__ == .__main__.:",
+]
+fail_under = 95
