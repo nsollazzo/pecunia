@@ -22,8 +22,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "cyclopts>=4.14.1",
-    "polars>=1.40.1",
+    "cyclopts>=4.16.0",
+    "polars>=1.41.0",
     "pydantic>=2.13.4",
     "rich>=15.0.0",
 ]
